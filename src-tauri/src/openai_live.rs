@@ -16,7 +16,7 @@ const FRAME_DURATION: Duration = Duration::from_millis(20);
 
 /// Backend Responses model GPT Live delegates to. Its ONLY tool is `end_call`
 /// (no web search / internet tools), which lets the voice agent hang up by itself.
-const DELEGATION_MODEL: &str = "gpt-5.5";
+const DELEGATION_MODEL: &str = "gpt-6-luna";
 const END_CALL_TOOL: &str = "end_call";
 /// Extra slack for the phone's playback / jitter buffer before hanging up.
 const HANGUP_PLAYBACK_MARGIN: Duration = Duration::from_millis(1200);
