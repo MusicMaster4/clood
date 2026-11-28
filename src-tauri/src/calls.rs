@@ -74,6 +74,9 @@ pub struct CallRecord {
     pub transcript: Vec<TranscriptEntry>,
     pub transcript_text: String,
     pub error: Option<String>,
+    /// Who ended an answered call: `"agent"` (voice agent hung up after asking) or `"user"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,6 +115,8 @@ pub struct StartCallRequest {
     pub ring_timeout_sec: Option<u64>,
     pub max_duration_sec: Option<u64>,
     pub wait: Option<bool>,
+    /// Let the voice agent end the call itself after asking the user (default: true).
+    pub allow_agent_hangup: Option<bool>,
 }
 
 #[derive(Debug, Clone)]
@@ -132,6 +137,7 @@ struct ActiveCallRuntime {
     codec: AudioCodec,
     instructions: String,
     opening_commentary: String,
+    allow_end_call: bool,
     max_duration_sec: u64,
     mic_tx: Option<mpsc::Sender<Vec<i16>>>,
     stop_tx: Option<watch::Sender<bool>>,
@@ -465,6 +471,7 @@ impl AppState {
             transcript: Vec::new(),
             transcript_text: String::new(),
             error: None,
+            ended_by: None,
         };
 
         let (done_tx, done_rx) = watch::channel(None);
@@ -474,6 +481,7 @@ impl AppState {
             codec: cfg.audio_codec,
             instructions,
             opening_commentary,
+            allow_end_call: req.allow_agent_hangup.unwrap_or(true),
             max_duration_sec,
             mic_tx: None,
             stop_tx: None,
@@ -562,6 +570,7 @@ impl AppState {
                 instructions: active.instructions.clone(),
                 opening_commentary: active.opening_commentary.clone(),
                 codec: active.codec,
+                allow_end_call: active.allow_end_call,
             };
             (params, mic_rx, stop_rx, active.max_duration_sec)
         };
@@ -619,6 +628,11 @@ impl AppState {
                     LiveEvent::TranscriptDelta { speaker, delta } => {
                         state_for_events
                             .append_transcript(&live_call_id, &speaker, &delta)
+                            .await;
+                    }
+                    LiveEvent::AgentHangup { reason } => {
+                        state_for_events
+                            .mark_ended_by(&live_call_id, "agent", &reason)
                             .await;
                     }
                     LiveEvent::Error(err) => {
@@ -699,6 +713,9 @@ impl AppState {
                         _ => CallStatus::Completed,
                     }
                 };
+                if status == CallStatus::Completed {
+                    self.mark_ended_by(call_id, "user", "").await;
+                }
                 self.finish_call(call_id, status, None, false).await;
             }
         }
@@ -725,6 +742,20 @@ impl AppState {
         };
 
         self.finish_call(&target_id, status, None, true).await
+    }
+
+    async fn mark_ended_by(&self, call_id: &str, who: &str, reason: &str) {
+        let mut guard = self.active_call.lock().await;
+        let Some(active) = guard.as_mut() else {
+            return;
+        };
+        if active.record.call_id != call_id {
+            return;
+        }
+        active.record.ended_by = Some(who.to_string());
+        if !reason.trim().is_empty() {
+            eprintln!("[clood] call {call_id} ended by {who}: {}", reason.trim());
+        }
     }
 
     async fn append_transcript(&self, call_id: &str, speaker: &str, delta: &str) {
@@ -1006,6 +1037,7 @@ mod tests {
             ],
             transcript_text: String::new(),
             error: None,
+            ended_by: None,
         };
         *state.active_call.lock().await = Some(ActiveCallRuntime {
             record,
@@ -1013,6 +1045,7 @@ mod tests {
             codec: AudioCodec::Adpcm24k,
             instructions: String::new(),
             opening_commentary: String::new(),
+            allow_end_call: true,
             max_duration_sec: 600,
             mic_tx: None,
             stop_tx: None,
@@ -1087,8 +1120,29 @@ mod tests {
         let _ = state.delete_call(&call_id);
 
         assert_eq!(finalized.status, CallStatus::Completed);
+        assert_eq!(finalized.ended_by.as_deref(), Some("user"));
         assert_eq!(finalized.transcript.len(), 2);
         assert!(finalized.transcript_text.contains("Should I deploy now?"));
         assert!(finalized.transcript_text.contains("Wait, hold on, let me think."));
+    }
+
+    #[tokio::test]
+    async fn agent_hangup_marks_call_ended_by_agent_and_keeps_transcript() {
+        let state = AppState::new();
+        let call_id = format!("test_agent_{}", Uuid::new_v4().simple());
+        let rx = seed_active_call(&state, &call_id).await;
+
+        state.mark_ended_by(&call_id, "agent", "user agreed").await;
+        state
+            .finish_call(&call_id, CallStatus::Completed, None, true)
+            .await;
+
+        let finalized = rx.borrow().clone().expect("finalized call record");
+        let _ = state.delete_call(&call_id);
+
+        assert_eq!(finalized.status, CallStatus::Completed);
+        assert_eq!(finalized.ended_by.as_deref(), Some("agent"));
+        assert_eq!(finalized.transcript.len(), 2);
+        assert!(finalized.error.is_none());
     }
 }

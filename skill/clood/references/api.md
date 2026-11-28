@@ -63,6 +63,7 @@ Starts a voice call to the paired Android device.
 | `orb_color` | `string?` | config | Optional hex color override for the glowing sphere on this call (e.g., `#38e8d6`). |
 | `ring_timeout_sec` | `number` | `45` | Seconds to ring before marking the call `missed` (10–180). |
 | `max_duration_sec` | `number` | `900` | Maximum call duration in seconds (30–3600). |
+| `allow_agent_hangup` | `boolean` | `true` | Lets the voice agent end the call itself: once it believes everything is clarified it asks the user whether it can hang up, says goodbye, and ends the call (`ended_by: "agent"`). |
 | `wait` | `boolean` | `true` | If `true`, holds the HTTP response until the call ends and returns the full transcript. If `false`, returns `202 Accepted` immediately with `call_id`. |
 
 ### Response (`wait: true`)
@@ -78,9 +79,12 @@ Starts a voice call to the paired Android device.
     { "speaker": "user", "text": "Go ahead and run the migration now, skip SameSite for now.", "timestamp_ms": 1763918114500 }
   ],
   "transcript_text": "Clood: Hey, I finished the auth refactor...\nUser: Go ahead and run the migration now, skip SameSite for now.",
-  "error": null
+  "error": null,
+  "ended_by": "agent"
 }
 ```
+
+`ended_by` is `"agent"` when the voice agent hung up by itself (after asking the user), `"user"` when the user hung up on the phone, and absent / `null` otherwise (timeouts, API hangups, failures).
 
 ### Response (`wait: false`) — HTTP `202 Accepted`
 

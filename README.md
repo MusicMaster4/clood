@@ -30,6 +30,7 @@ flowchart LR
   - Minimalist dark obsidian UI centered around a custom WebGL glass-silk orb that accelerates and illuminates as the agent speaks and rests calm when silent.
   - Configure OpenAI API key, agent display name, `gpt-live-1.1` voice, custom orb color, low-latency audio codec (`ADPCM 24 kHz · 96 kbps` or `µ-law 24 kHz · 192 kbps`), and Tailscale / local API ports.
   - Instant QR pairing, live phone connection indicator, one-click test call, system tray persistence, call transcript history, and channel-isolated in-app updates.
+  - The voice agent can end the call by itself: once it thinks everything is clarified it asks whether it can hang up, says goodbye, and hangs up (its only tool, `end_call`; disable per call with `allow_agent_hangup: false`).
 - **Android Companion APK (`android/`)**:
   - Native OpenGL ES 2.0 implementation of the exact same glass-silk glowing orb shader.
   - CameraX + ZXing offline QR scanner with Tailscale CGNAT validation.

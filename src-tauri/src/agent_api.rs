@@ -93,6 +93,7 @@ async fn create_call(
                 "transcript": completed.transcript,
                 "transcript_text": completed.transcript_text,
                 "error": completed.error,
+                "ended_by": completed.ended_by,
                 "call": completed
             })),
         ),
@@ -146,6 +147,7 @@ async fn wait_call(
                 "transcript": call.transcript,
                 "transcript_text": call.transcript_text,
                 "error": call.error,
+                "ended_by": call.ended_by,
                 "call": call
             })),
         ),

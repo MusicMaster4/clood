@@ -47,6 +47,7 @@ export interface CallRecord {
   transcript: TranscriptEntry[];
   transcript_text: string;
   error: string | null;
+  ended_by?: "agent" | "user" | null;
 }
 
 export interface RuntimeStatus {

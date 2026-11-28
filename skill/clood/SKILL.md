@@ -18,7 +18,7 @@ Your role as the orchestrating agent is to:
 ## Architecture & Guarantees
 
 - **Local Agent API**: `http://127.0.0.1:19481` (loopback-only on the user's PC; port configurable in Clood settings, override with `CLOOD_API_URL`).
-- **Voice Model**: `gpt-live-1.1` with **no internet access and no direct tools**. The voice model ONLY knows what you pass in `context`, `opening_line`, and `system_prompt` — plus whatever the user says during the call.
+- **Voice Model**: `gpt-live-1.1` with **no internet access**. The voice model ONLY knows what you pass in `context`, `opening_line`, and `system_prompt` — plus whatever the user says during the call. Its only tool is `end_call`: once it believes everything is clarified, it asks the user whether it can hang up, says goodbye, and ends the call itself (the result then has `ended_by: "agent"`). Pass `allow_agent_hangup: false` to disable this.
 - **Transcript Persistence**: Every call transcript is returned directly in the API response AND persisted locally by Clood so you can retrieve it anytime via `GET /api/v1/calls/{call_id}`.
 
 ---
@@ -50,7 +50,7 @@ Before placing the call, prepare a concise, structured brief covering:
 1. **Purpose**: 1–2 sentences explaining *why* you are calling right now.
 2. **Summary of Work / State**: Concrete bullets of what was done, changed, discovered, or blocked (file names, test outcomes, errors, metrics — keep it speakable, avoid dumping raw code or huge diffs).
 3. **Questions / Decisions Needed**: Explicit numbered questions with clear options (e.g., Option A vs Option B, whether to proceed with a destructive change, preferred design direction).
-4. **Conversation Boundaries**: Tell the voice agent what it should confirm before the user hangs up (e.g., *"Confirm their choice clearly, summarize what the coding agent will do next, and let them know they can hang up when ready"*).
+4. **Conversation Boundaries**: Tell the voice agent what it should confirm before the user hangs up (e.g., *"Confirm their choice clearly, summarize what the coding agent will do next, then ask whether you can end the call"*). The voice agent can hang up by itself once the user agrees.
 
 #### Good `context` Example
 

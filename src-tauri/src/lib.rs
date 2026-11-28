@@ -83,6 +83,7 @@ async fn start_test_call(state: State<'_, Arc<AppState>>) -> Result<CallRecord, 
             ring_timeout_sec: Some(45),
             max_duration_sec: Some(300),
             wait: Some(false),
+            allow_agent_hangup: Some(true),
         })
         .await?;
     Ok(record)
