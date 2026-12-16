@@ -2,6 +2,7 @@ mod agent_api;
 mod calls;
 mod codec;
 mod config;
+mod logger;
 mod openai_live;
 mod phone_server;
 mod startup;
@@ -84,6 +85,7 @@ async fn start_test_call(state: State<'_, Arc<AppState>>) -> Result<CallRecord, 
             max_duration_sec: Some(300),
             wait: Some(false),
             allow_agent_hangup: Some(true),
+            interactive: None,
         })
         .await?;
     Ok(record)
@@ -133,7 +135,7 @@ fn show_main_window(app: &AppHandle) -> tauri::Result<()> {
 
 fn reopen_main_window(app: &AppHandle) {
     if let Err(err) = show_main_window(app) {
-        eprintln!("Failed to open Clood window: {err}");
+        logger::log(format!("Failed to open Clood window: {err}"));
     }
 }
 
@@ -149,6 +151,7 @@ pub fn run() {
         .expect("create Clood async runtime");
     tauri::async_runtime::set(runtime.handle().clone());
 
+    logger::log(format!("Clood {} starting", env!("CARGO_PKG_VERSION")));
     let state = AppState::new();
     let state_for_setup = Arc::clone(&state);
 

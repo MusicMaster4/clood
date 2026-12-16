@@ -35,6 +35,32 @@ export interface TranscriptEntry {
   timestamp_ms: number;
 }
 
+/** One entry of the in-call bridge between the voice agent and the calling agent. */
+export interface AgentMessage {
+  /** `to_agent`: request from the voice agent (`req_N`); `to_call`: message spoken into the call (`msg_N`). */
+  direction: "to_agent" | "to_call";
+  id: string;
+  text: string;
+  timestamp_ms: number;
+  in_reply_to: string | null;
+  /** Meaningful for `to_agent` entries. */
+  answered: boolean;
+  /** Meaningful for `to_call` entries. */
+  progress: boolean;
+  /**
+   * `to_call` only. `delivered`: GPT Live acknowledged the message into the voice model's
+   * context; `failed`: dropped or rejected (its requests were reopened); `pending`: in flight.
+   */
+  delivery?: "pending" | "delivered" | "failed";
+  /**
+   * `to_call`: why delivery failed. `to_agent`: why the request's last answer was not
+   * delivered (set while `reopened`).
+   */
+  delivery_error?: string;
+  /** `to_agent` only: answered, but the answer never reached the voice agent, so it is pending again. */
+  reopened?: boolean;
+}
+
 export interface CallRecord {
   call_id: string;
   caller_name: string;
@@ -48,6 +74,13 @@ export interface CallRecord {
   transcript_text: string;
   error: string | null;
   ended_by?: "agent" | "user" | null;
+  /** The calling agent stayed reachable during the call. */
+  interactive: boolean;
+  agent_messages: AgentMessage[];
+  /** Things the calling agent should know (degraded tools, session ended by OpenAI, …). Omitted when empty. */
+  warnings?: string[];
+  /** Set when the user invalidated the call from the phone. */
+  invalidated?: "redial_10m" | "cancel";
 }
 
 export interface RuntimeStatus {

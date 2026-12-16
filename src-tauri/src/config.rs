@@ -56,9 +56,39 @@ pub fn generate_token() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Where Clood keeps its config, call records and log. Unit tests use a per-process temp
+/// directory instead, so no test can leave files in (or depend on) the user's real data.
 pub fn data_dir() -> PathBuf {
+    #[cfg(test)]
+    {
+        test_data_dir()
+    }
+    #[cfg(not(test))]
+    {
+        user_data_dir()
+    }
+}
+
+/// The real per-user data directory (`%APPDATA%\Clood` on Windows).
+pub fn user_data_dir() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
     base.join("Clood")
+}
+
+#[cfg(test)]
+fn test_data_dir() -> PathBuf {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| std::env::temp_dir().join(format!("clood-unit-tests-{}", std::process::id())))
+        .clone()
+}
+
+/// The API key from the user's real config, for the opt-in real-API smoke tests only.
+#[cfg(test)]
+pub fn real_api_key_for_smoke_tests() -> String {
+    let raw = fs::read_to_string(user_data_dir().join("config.json")).unwrap_or_default();
+    serde_json::from_str::<CloodConfig>(&raw)
+        .map(|c| c.openai_api_key)
+        .unwrap_or_default()
 }
 
 pub fn calls_dir() -> PathBuf {
