@@ -30,7 +30,8 @@ flowchart LR
   - Minimalist dark obsidian UI centered around a custom WebGL glass-silk orb that accelerates and illuminates as the agent speaks and rests calm when silent.
   - Configure OpenAI API key, agent display name, `gpt-live-1.1` voice, custom orb color, low-latency audio codec (`ADPCM 24 kHz · 96 kbps` or `µ-law 24 kHz · 192 kbps`), and Tailscale / local API ports.
   - Instant QR pairing, live phone connection indicator, one-click test call, system tray persistence, call transcript history, and channel-isolated in-app updates.
-  - The voice agent can end the call by itself: once it thinks everything is clarified it asks whether it can hang up, says goodbye, and hangs up (its only tool, `end_call`; disable per call with `allow_agent_hangup: false`).
+  - The voice agent can end the call by itself: once it thinks everything is clarified it asks whether it can hang up, says goodbye, and hangs up (`end_call`; disable per call with `allow_agent_hangup: false`).
+  - Interactive calls (`interactive: true`) keep the calling agent reachable mid-call: when you ask for something on the phone ("check that file and tell me"), the voice agent relays the request to the agent, which does the work and posts an answer back for the voice agent to tell you — without hanging up.
 - **Android Companion APK (`android/`)**:
   - Native OpenGL ES 2.0 implementation of the exact same glass-silk glowing orb shader.
   - CameraX + ZXing offline QR scanner with Tailscale CGNAT validation.
@@ -38,7 +39,7 @@ flowchart LR
   - Real native incoming call screen with `CallStyle` full-screen intent, screen-off / lock-screen wake-up, actual device ringtone & vibration, hardware echo cancellation (`AEC`/`NS`/`AGC`), mute, and speaker/earpiece toggle.
   - Built-in channel-isolated update checker with SHA-256 verification.
 - **Agent Skill (`skill/clood/`)**:
-  - Ready-to-use skill instructions (`SKILL.md`), REST API reference (`references/api.md`), and a zero-dependency Python 3 CLI (`scripts/clood_call.py`) so agents can summarize context, dial your phone, wait for the call to finish, receive the saved transcript, and act on your decisions.
+  - Ready-to-use skill instructions (`SKILL.md`), REST API reference (`references/api.md`), and a zero-dependency Python 3 CLI (`scripts/clood_call.py`) so agents can summarize context, dial your phone, answer what you ask for during the call, receive the saved transcript, and act on your decisions.
 
 ---
 
@@ -70,6 +71,8 @@ Clood exposes a loopback-only HTTP API at `http://127.0.0.1:19481`:
 | `POST /api/v1/calls` | Start a call with `context` (`wait: true` blocks and returns the full transcript) |
 | `GET /api/v1/calls/{id}` | Fetch live or persisted call record & transcript |
 | `GET /api/v1/calls/{id}/wait` | Block until the call terminates and return the transcript |
+| `GET /api/v1/calls/{id}/events` | Long-poll requests the voice agent relays during an interactive call |
+| `POST /api/v1/calls/{id}/messages` | Send an answer or update into a live interactive call |
 | `GET /api/v1/calls` | List saved call transcripts |
 | `POST /api/v1/calls/{id}/hangup` | End an active call |
 
